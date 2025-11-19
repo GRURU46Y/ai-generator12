@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DreamCanvas - AI Image Generator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0f172a;
+            color: #e2e8f0;
+        }
+        
+        .glass-panel {
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .gradient-text {
+            background: linear-gradient(135deg, #60a5fa 0%, #c084fc 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            color: transparent;
+        }
+
+        .custom-shadow {
+            box-shadow: 0 0 20px rgba(96, 165, 250, 0.2);
+        }
+
+        .loader {
+            width: 48px;
+            height: 48px;
+            border: 5px solid #FFF;
+            border-bottom-color: #60a5fa;
+            border-radius: 50%;
+            display: inline-block;
+            box-sizing: border-box;
+            animation: rotation 1s linear infinite;
+        }
+
+        @keyframes rotation {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Image fade in animation */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .animate-fade-in {
+            animation: fadeIn 0.5s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center py-10 px-4">
+
+    <!-- Main Container -->
+    <main class="w-full max-w-4xl space-y-8">
+        
+        <!-- Header -->
+        <div class="text-center space-y-2">
+            <div class="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-blue-500/20 mb-4 text-blue-400">
+                <i class="fas fa-wand-magic-sparkles text-2xl"></i>
+            </div>
+            <h1 class="text-4xl md:text-5xl font-bold tracking-tight">
+                Dream<span class="gradient-text">Canvas</span>
+            </h1>
+            <p class="text-slate-400 text-lg max-w-lg mx-auto">
+                Turn your imagination into reality with AI. Describe it, and we'll visualize it.
+            </p>
+        </div>
+
+        <!-- Input Section -->
+        <div class="glass-panel rounded-2xl p-6 shadow-2xl custom-shadow">
+            <div class="flex flex-col md:flex-row gap-4">
+                <div class="flex-grow relative">
+                    <textarea 
+                        id="promptInput" 
+                        class="w-full bg-slate-800/50 border border-slate-700 rounded-xl px-4 py-3 focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none text-white placeholder-slate-500 resize-none h-24 md:h-14 transition-all"
+                        placeholder="A futuristic city with flying cars at sunset, digital art style..."
+                    ></textarea>
+                    <div class="absolute bottom-2 right-2 text-xs text-slate-500" id="charCount">0/500</div>
+                </div>
+                <button 
+                    onclick="generateImage()" 
+                    id="generateBtn"
+                    class="h-14 px-8 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-500 hover:to-purple-500 text-white font-semibold rounded-xl transition-all duration-200 transform hover:scale-[1.02] active:scale-[0.98] flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                    <span>Generate</span>
+                    <i class="fas fa-paper-plane"></i>
+                </button>
+            </div>
+            
+            <!-- Quick Tags -->
+            <div class="mt-4 flex flex-wrap gap-2">
+                <span class="text-sm text-slate-400 mr-2 self-center">Try styles:</span>
+                <button onclick="addTag('Photorealistic')" class="px-3 py-1 rounded-full bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs text-slate-300 transition-colors">Photorealistic</button>
+                <button onclick="addTag('Cyberpunk')" class="px-3 py-1 rounded-full bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs text-slate-300 transition-colors">Cyberpunk</button>
+                <button onclick="addTag('Oil Painting')" class="px-3 py-1 rounded-full bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs text-slate-300 transition-colors">Oil Painting</button>
+                <button onclick="addTag('3D Render')" class="px-3 py-1 rounded-full bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs text-slate-300 transition-colors">3D Render</button>
+                <button onclick="addTag('Anime')" class="px-3 py-1 rounded-full bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs text-slate-300 transition-colors">Anime</button>
+            </div>
+        </div>
+
+        <!-- Output Section -->
+        <div id="outputContainer" class="glass-panel rounded-2xl p-8 min-h-[400px] flex flex-col items-center justify-center relative hidden">
+            
+            <!-- Loading State -->
+            <div id="loadingState" class="hidden flex flex-col items-center gap-4">
+                <span class="loader"></span>
+                <p class="text-slate-300 animate-pulse">Dreaming up your image...</p>
+            </div>
+
+            <!-- Result State -->
+            <div id="resultState" class="w-full hidden animate-fade-in">
+                <div class="relative group w-full max-w-2xl mx-auto bg-black rounded-lg overflow-hidden shadow-2xl">
+                    <img id="generatedImage" src="" alt="Generated Image" class="w-full h-auto object-contain max-h-[600px]">
+                    
+                    <!-- Image Overlay Controls -->
+                    <div class="absolute bottom-0 left-0 right-0 p-4 bg-gradient-to-t from-black/90 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex justify-between items-end">
+                        <p id="imagePrompt" class="text-sm text-gray-200 line-clamp-2 max-w-[70%]"></p>
+                        <button onclick="downloadImage()" class="p-3 bg-white text-black rounded-lg hover:bg-gray-200 font-medium text-sm flex items-center gap-2 transition-colors">
+                            <i class="fas fa-download"></i> Save
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Empty State (Initial) -->
+            <div id="emptyState" class="text-center text-slate-500 py-12">
+                <i class="fas fa-image text-6xl mb-4 opacity-20"></i>
+                <p>Your creation will appear here</p>
+            </div>
+        </div>
+
+    </main>
+    
+    <!-- Notification Toast -->
+    <div id="toast" class="fixed bottom-5 left-1/2 transform -translate-x-1/2 bg-red-500 text-white px-6 py-3 rounded-lg shadow-lg opacity-0 transition-opacity duration-300 pointer-events-none z-50">
+        Error generating image
+    </div>
+
+    <script>
+        // Configuration
+        // The environment automatically provides the key via this variable
+        const apiKey = "AIzaSyCHUc8LZkt9FzUabB-gyfKdJiZ5dWzH_R0"; 
+        
+        // DOM Elements
+        const promptInput = document.getElementById('promptInput');
+        const generateBtn = document.getElementById('generateBtn');
+        const outputContainer = document.getElementById('outputContainer');
+        const loadingState = document.getElementById('loadingState');
+        const resultState = document.getElementById('resultState');
+        const emptyState = document.getElementById('emptyState');
+        const generatedImage = document.getElementById('generatedImage');
+        const imagePrompt = document.getElementById('imagePrompt');
+        const charCount = document.getElementById('charCount');
+        const toast = document.getElementById('toast');
+
+        // Event Listeners
+        promptInput.addEventListener('input', (e) => {
+            charCount.textContent = `${e.target.value.length}/500`;
+            if(e.target.value.length > 500) {
+                e.target.value = e.target.value.substring(0, 500);
+                charCount.textContent = '500/500';
+            }
+        });
+
+        // Add styles to prompt
+        function addTag(tag) {
+            const current = promptInput.value;
+            if (current) {
+                promptInput.value = current + `, ${tag}`;
+            } else {
+                promptInput.value = tag;
+            }
+            promptInput.focus();
+        }
+
+        async function generateImage() {
+            const prompt = promptInput.value.trim();
+            
+            if (!prompt) {
+                showToast("Please enter a description first", "warning");
+                return;
+            }
+
+            // UI Updates for Loading
+            generateBtn.disabled = true;
+            generateBtn.innerHTML = `<span>Generating...</span>`;
+            outputContainer.classList.remove('hidden');
+            emptyState.classList.add('hidden');
+            resultState.classList.add('hidden');
+            loadingState.classList.remove('hidden');
+            loadingState.classList.add('flex');
+
+            try {
+                // Prepare API Request
+                // Using Imagen 3 (imagen-4.0-generate-001)
+                const url = `https://generativelanguage.googleapis.com/v1beta/models/imagen-4.0-generate-001:predict?key=${apiKey}`;
+                
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        instances: [
+                            { prompt: prompt }
+                        ],
+                        parameters: {
+                            sampleCount: 1
+                        }
+                    })
+                });
+
+                if (!response.ok) {
+                    const err = await response.json();
+                    throw new Error(err.error?.message || 'Failed to generate image');
+                }
+
+                const result = await response.json();
+                
+                // Extract Base64 Image
+                // The API returns predictions[0].bytesBase64Encoded
+                const base64Image = result.predictions[0].bytesBase64Encoded;
+                const imageUrl = `data:image/png;base64,${base64Image}`;
+
+                // Display Image
+                generatedImage.src = imageUrl;
+                imagePrompt.textContent = prompt;
+
+                // Wait for image to load in DOM to ensure smooth transition
+                generatedImage.onload = () => {
+                    loadingState.classList.add('hidden');
+                    loadingState.classList.remove('flex');
+                    resultState.classList.remove('hidden');
+                };
+
+            } catch (error) {
+                console.error("Generation Error:", error);
+                loadingState.classList.add('hidden');
+                loadingState.classList.remove('flex');
+                emptyState.classList.remove('hidden');
+                showToast("Error: " + error.message, "error");
+            } finally {
+                generateBtn.disabled = false;
+                generateBtn.innerHTML = `<span>Generate</span> <i class="fas fa-paper-plane"></i>`;
+            }
+        }
+
+        // Download Functionality
+        function downloadImage() {
+            const link = document.createElement('a');
+            link.href = generatedImage.src;
+            // Create a filename based on timestamp
+            const date = new Date();
+            const filename = `dreamcanvas_${date.getTime()}.png`;
+            link.download = filename;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        // Toast Notification Helper
+        function showToast(message, type = 'error') {
+            toast.textContent = message;
+            toast.style.opacity = '1';
+            toast.style.backgroundColor = type === 'warning' ? '#f59e0b' : '#ef4444';
+            
+            setTimeout(() => {
+                toast.style.opacity = '0';
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
